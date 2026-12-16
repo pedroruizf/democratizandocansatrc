@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<theme>
+    <exe-version>3.0</exe-version>
+    <name>cansat_esero</name>
+    <title>CanSat ESERO</title>
+    <version>2026</version>
+    <compatibility>3.0</compatibility>
+    <author>3ipunt for eXeLearning.net; adaptado por Pedro Ruiz Fernández</author>
+    <license>Creative Commons by-sa</license>
+    <license-url>http://creativecommons.org/licenses/by-sa/3.0/</license-url>
+    <description>Tema inspirado en el Desafío CanSat de ESERO España: cielo de lanzamiento, cohete y lata con paracaídas. Basado en Zen (3ipunt para eXeLearning.net).
+
+Exo 2 y Orbitron, por sus autores, bajo SIL Open Font License 1.1.
+
+iDevice icons by Google (https://fonts.google.com/icons), under the 2.0 version of the Apache License (https://www.apache.org/licenses/LICENSE-2.0.html).
+
+Inter Font, by Rasmus Andersson, under the SIL Open Font License, Version 1.1. Copyright (c) 2016-2020 The Inter Project Authors (https://github.com/rsms/inter).</description>
+    <downloadable>1</downloadable>
+</theme>

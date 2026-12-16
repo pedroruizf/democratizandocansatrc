@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Telemetría ESP32 · Estación de tierra</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/4.3.7/mqtt.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  :root[data-theme="dark"]{
+    --bg:#0c1118; --panel:#141b25; --panel-2:#1a2330; --line:#243042;
+    --text:#dbe4ee; --muted:#7e8ea3; --accent:#35d6b1; --accent-2:#5aa9ff;
+    --rec:#ff5252; --grid:rgba(126,142,163,.14); --shadow:0 4px 18px rgba(0,0,0,.35);
+  }
+  :root[data-theme="light"]{
+    --bg:#f2f4f7; --panel:#ffffff; --panel-2:#eef1f5; --line:#dde3ea;
+    --text:#1c2733; --muted:#5c6b7c; --accent:#0b9e7e; --accent-2:#2f6fd6;
+    --rec:#e03131; --grid:rgba(28,39,51,.10); --shadow:0 3px 12px rgba(20,30,45,.08);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    min-height:100vh; transition:background .25s,color .25s;
+  }
+  .mono{font-family:ui-monospace,"SF Mono","Cascadia Mono",Consolas,Menlo,monospace;}
+
+  header{
+    display:flex; flex-wrap:wrap; align-items:center; gap:14px;
+    padding:14px 22px; border-bottom:1px solid var(--line);
+    background:var(--panel); position:sticky; top:0; z-index:1000; box-shadow:var(--shadow);
+  }
+  .brand{display:flex; flex-direction:column;}
+  .brand h1{font-size:1.05rem; letter-spacing:.04em; font-weight:700;}
+  .brand small{color:var(--muted); font-size:.72rem; letter-spacing:.08em; text-transform:uppercase;}
+
+  .status{
+    display:flex; align-items:center; gap:8px; font-size:.78rem; color:var(--muted);
+    padding:6px 12px; border:1px solid var(--line); border-radius:999px; background:var(--panel-2);
+  }
+  .dot{width:9px; height:9px; border-radius:50%; background:#888; flex:none;}
+  .dot.online{background:var(--accent); box-shadow:0 0 8px var(--accent);}
+  .dot.offline{background:var(--rec);}
+
+  .spacer{flex:1;}
+  button{
+    font:inherit; cursor:pointer; border:1px solid var(--line); border-radius:9px;
+    background:var(--panel-2); color:var(--text); padding:9px 16px;
+    display:inline-flex; align-items:center; gap:8px; font-size:.85rem;
+    transition:border-color .15s, background .15s, transform .05s;
+  }
+  button:hover{border-color:var(--accent);}
+  button:active{transform:scale(.97);}
+  button:focus-visible{outline:2px solid var(--accent-2); outline-offset:2px;}
+
+  /* Botón de grabación + animación */
+  #btnRec.recording{border-color:var(--rec); color:var(--rec);}
+  .rec-dot{width:10px; height:10px; border-radius:50%; background:var(--muted); flex:none; position:relative;}
+  #btnRec.recording .rec-dot{background:var(--rec); animation:blink 1s infinite;}
+  #btnRec.recording .rec-dot::after{
+    content:""; position:absolute; inset:-6px; border-radius:50%;
+    border:2px solid var(--rec); animation:pulse 1.4s ease-out infinite;
+  }
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+  @keyframes pulse{0%{transform:scale(.4);opacity:.9}100%{transform:scale(1.4);opacity:0}}
+  @media (prefers-reduced-motion: reduce){
+    #btnRec.recording .rec-dot, #btnRec.recording .rec-dot::after{animation:none;}
+  }
+  .rec-count{font-size:.72rem; color:var(--muted);}
+
+  main{
+    display:grid; gap:16px; padding:18px 22px 28px;
+    grid-template-columns:repeat(12, 1fr); max-width:1500px; margin:0 auto;
+  }
+  .card{
+    background:var(--panel); border:1px solid var(--line); border-radius:14px;
+    padding:14px 16px 10px; box-shadow:var(--shadow); display:flex; flex-direction:column;
+  }
+  .card h2{
+    font-size:.72rem; text-transform:uppercase; letter-spacing:.12em;
+    color:var(--muted); font-weight:600; display:flex; justify-content:space-between; align-items:baseline;
+  }
+  .card .value{font-size:1.25rem; font-weight:700; color:var(--accent);}
+  .chart-card{grid-column:span 4; min-height:215px;}
+  .chart-wrap{position:relative; flex:1; min-height:150px; margin-top:8px;}
+  .map-card{grid-column:span 12; padding-bottom:16px;}
+  #map{height:380px; border-radius:10px; margin-top:10px; border:1px solid var(--line);}
+  .coords{font-size:.78rem; color:var(--muted);}
+
+  @media (max-width:1100px){ .chart-card{grid-column:span 6;} }
+  @media (max-width:680px){
+    .chart-card{grid-column:span 12;}
+    header{padding:12px 14px;}
+    main{padding:14px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>Telemetría ESP32</h1>
+    <small class="mono">broker.hivemq.com · wss :8884</small>
+  </div>
+  <div class="status">
+    <span class="dot" id="connDot"></span>
+    <span id="connText">Conectando…</span>
+  </div>
+  <div class="spacer"></div>
+  <button id="btnRec" title="Iniciar/detener la grabación de datos">
+    <span class="rec-dot"></span>
+    <span id="recLabel">Grabar datos</span>
+    <span class="rec-count mono" id="recCount"></span>
+  </button>
+  <button id="btnCsv" title="Descargar los datos grabados en CSV">⬇ Descargar CSV</button>
+  <button id="btnTheme" title="Cambiar tema claro/oscuro"><span id="themeIcon">🌙</span> Tema</button>
+</header>
+
+<main id="grid">
+  <!-- Las tarjetas de gráficas se generan por JS -->
+  <section class="card map-card">
+    <h2>Posición GPS <span class="coords mono" id="coordsLabel">— , —</span></h2>
+    <div id="map"></div>
+  </section>
+</main>
+
+<script>
+/* ============ Configuración ============ */
+const BROKER_URL = "wss://broker.hivemq.com:8884/mqtt";
+const MAX_POINTS = 120;          // puntos visibles por gráfica
+const SENSORS = [
+  { topic:"altitud",     label:"Altitud",      unit:"m"    },
+  { topic:"presion",     label:"Presión",      unit:"mbar" },
+  { topic:"temperatura", label:"Temperatura",  unit:"°C"   },
+  { topic:"humedad",     label:"Humedad",      unit:"%"    },
+  { topic:"acelz",       label:"Aceleración Z",unit:"m/s²" },
+  { topic:"rssi",        label:"RSSI",         unit:"dBm"  },
+];
+const GPS_TOPICS = ["latitud","longitud"];
+
+/* ============ Tema ============ */
+const root = document.documentElement;
+function cssVar(name){ return getComputedStyle(root).getPropertyValue(name).trim(); }
+function setTheme(t){
+  root.setAttribute("data-theme", t);
+  document.getElementById("themeIcon").textContent = t === "dark" ? "☀️" : "🌙";
+  restyleCharts();
+  swapTiles(t);
+}
+document.getElementById("btnTheme").addEventListener("click", () => {
+  setTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+});
+
+/* ============ Gráficas ============ */
+const charts = {};      // topic -> Chart
+const lastValue = {};   // topic -> número
+const grid = document.getElementById("grid");
+const mapCard = document.querySelector(".map-card");
+
+SENSORS.forEach(s => {
+  const card = document.createElement("section");
+  card.className = "card chart-card";
+  card.innerHTML = `
+    <h2>${s.label} <span class="value mono" id="val-${s.topic}">—</span></h2>
+    <div class="chart-wrap"><canvas id="ch-${s.topic}"></canvas></div>`;
+  grid.insertBefore(card, mapCard);
+
+  const ctx = document.getElementById("ch-" + s.topic).getContext("2d");
+  charts[s.topic] = new Chart(ctx, {
+    type: "line",
+    data: { labels: [], datasets: [{
+      data: [], borderColor: cssVar("--accent"), borderWidth: 2,
+      pointRadius: 0, tension: .25, fill: true,
+      backgroundColor: hexToRgba(cssVar("--accent"), .10),
+    }]},
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: false,
+      plugins: { legend: { display:false }, tooltip: { mode:"index", intersect:false } },
+      scales: {
+        x: { ticks:{ color: cssVar("--muted"), maxTicksLimit: 6, font:{size:10} }, grid:{ color: cssVar("--grid") } },
+        y: { ticks:{ color: cssVar("--muted"), font:{size:10} }, grid:{ color: cssVar("--grid") },
+             title:{ display:true, text:s.unit, color: cssVar("--muted"), font:{size:10} } }
+      }
+    }
+  });
+});
+
+function hexToRgba(hex, a){
+  if(!hex.startsWith("#")) return hex;
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`;
+}
+
+function restyleCharts(){
+  const acc = cssVar("--accent"), mut = cssVar("--muted"), gr = cssVar("--grid");
+  Object.values(charts).forEach(ch => {
+    ch.data.datasets[0].borderColor = acc;
+    ch.data.datasets[0].backgroundColor = hexToRgba(acc, .10);
+    ch.options.scales.x.ticks.color = mut;
+    ch.options.scales.y.ticks.color = mut;
+    ch.options.scales.y.title.color = mut;
+    ch.options.scales.x.grid.color = gr;
+    ch.options.scales.y.grid.color = gr;
+    ch.update("none");
+  });
+}
+
+function pushPoint(topic, value){
+  const ch = charts[topic];
+  if(!ch) return;
+  const t = new Date().toLocaleTimeString("es-ES", {hour12:false});
+  ch.data.labels.push(t);
+  ch.data.datasets[0].data.push(value);
+  if(ch.data.labels.length > MAX_POINTS){
+    ch.data.labels.shift();
+    ch.data.datasets[0].data.shift();
+  }
+  ch.update("none");
+  const s = SENSORS.find(x => x.topic === topic);
+  document.getElementById("val-" + topic).textContent =
+    Number(value).toLocaleString("es-ES", {maximumFractionDigits:2}) + " " + s.unit;
+}
+
+/* ============ Mapa ============ */
+const map = L.map("map").setView([40.4168, -3.7038], 5); // vista inicial (España)
+let tileLayer = null;
+function swapTiles(theme){
+  if(tileLayer) map.removeLayer(tileLayer);
+  const style = theme === "dark" ? "dark_all" : "light_all";
+  tileLayer = L.tileLayer(`https://{s}.basemaps.cartocdn.com/${style}/{z}/{x}/{y}{r}.png`, {
+    attribution:'&copy; OpenStreetMap &copy; CARTO', maxZoom: 19
+  }).addTo(map);
+}
+swapTiles("light");
+
+const trail = L.polyline([], { color:"#35d6b1", weight:3, opacity:.8 }).addTo(map);
+let marker = null;
+let pos = { lat:null, lon:null };
+let centeredOnce = false;
+
+function updateMap(){
+  if(pos.lat === null || pos.lon === null) return;
+  const ll = [pos.lat, pos.lon];
+  if(!marker){
+    marker = L.circleMarker(ll, { radius:8, color:"#fff", weight:2, fillColor:"#35d6b1", fillOpacity:1 }).addTo(map);
+  } else {
+    marker.setLatLng(ll);
+  }
+  trail.addLatLng(ll);
+  if(trail.getLatLngs().length > 500) trail.setLatLngs(trail.getLatLngs().slice(-500));
+  if(!centeredOnce){ map.setView(ll, 15); centeredOnce = true; }
+  document.getElementById("coordsLabel").textContent =
+    pos.lat.toFixed(6) + " , " + pos.lon.toFixed(6);
+}
+
+/* ============ Grabación y CSV ============ */
+let recording = false;
+let rows = [];
+const ALL_FIELDS = [...SENSORS.map(s=>s.topic), "latitud", "longitud"];
+
+const btnRec = document.getElementById("btnRec");
+const recLabel = document.getElementById("recLabel");
+const recCount = document.getElementById("recCount");
+
+btnRec.addEventListener("click", () => {
+  recording = !recording;
+  btnRec.classList.toggle("recording", recording);
+  recLabel.textContent = recording ? "Grabando…" : "Grabar datos";
+  if(recording && rows.length === 0) recCount.textContent = "0 filas";
+});
+
+function logRow(){
+  if(!recording) return;
+  const row = { timestamp: new Date().toISOString() };
+  ALL_FIELDS.forEach(f => row[f] = (f==="latitud") ? pos.lat
+                        : (f==="longitud") ? pos.lon
+                        : (lastValue[f] ?? ""));
+  rows.push(row);
+  recCount.textContent = rows.length + " filas";
+}
+
+document.getElementById("btnCsv").addEventListener("click", () => {
+  if(rows.length === 0){ alert("No hay datos grabados todavía. Pulsa «Grabar datos» y espera a recibir mensajes."); return; }
+  const header = ["timestamp", ...ALL_FIELDS];
+  const csv = [header.join(",")]
+    .concat(rows.map(r => header.map(h => r[h] ?? "").join(",")))
+    .join("\n");
+  const blob = new Blob(["\ufeff" + csv], { type:"text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "telemetria_esp32_" + new Date().toISOString().replace(/[:.]/g,"-") + ".csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+/* ============ MQTT ============ */
+const connDot = document.getElementById("connDot");
+const connText = document.getElementById("connText");
+
+const client = mqtt.connect(BROKER_URL, {
+  clientId: "web-dashboard-" + Math.random().toString(16).slice(2, 10),
+  clean: true, reconnectPeriod: 3000, connectTimeout: 10000,
+});
+
+client.on("connect", () => {
+  connDot.className = "dot online";
+  connText.textContent = "Conectado";
+  [...SENSORS.map(s=>s.topic), ...GPS_TOPICS].forEach(t => client.subscribe(t));
+});
+client.on("reconnect", () => { connDot.className = "dot"; connText.textContent = "Reconectando…"; });
+client.on("close",     () => { connDot.className = "dot offline"; connText.textContent = "Desconectado"; });
+client.on("error", err => { console.error("MQTT:", err.message); });
+
+client.on("message", (topic, payload) => {
+  const v = parseFloat(payload.toString());
+  if(Number.isNaN(v)) return;
+
+  if(topic === "latitud"){ pos.lat = v; updateMap(); }
+  else if(topic === "longitud"){ pos.lon = v; updateMap(); }
+  else { lastValue[topic] = v; pushPoint(topic, v); }
+
+  logRow(); // una fila por mensaje recibido mientras se graba
+});
+</script>
+</body>
+</html>
