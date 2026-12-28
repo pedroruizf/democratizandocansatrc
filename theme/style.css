@@ -1328,7 +1328,7 @@ table {
 /* logo-editor:path=img/arrow_back.svg;enabled=0;size=130;position=top-right;mx=20;my=14 */
 /* content-width-editor:mode=default;px=1280;pct=100;center=1;outer=#eef1f4;outerAlpha=100 */
 /* bg-editor:path=;enabled=0;repeat=no-repeat;soft=35 */
-/* header-image-editor:path=img/custom-header.png;enabled=1;hide=1;height=120;fit=contain;pos=center center;repeat=no-repeat */
+/* header-image-editor:path=img/cabecera_democratizando_cansat_iii.png;enabled=1;hide=1;height=120;fit=contain;pos=center center;repeat=no-repeat */
 /* footer-image-editor:path=;enabled=0;height=90;fit=contain;pos=center center;repeat=no-repeat */
 /* no-header-editor:compact=0 */
 /* nav-icons-editor:prev=;next=img/arrow_forward.svg;menu=img/menu_open.svg */
@@ -1341,7 +1341,7 @@ table {
 .exe-ims #header,
 .exe-scorm #header,
 .exe-single-page #header {
-  background-image: url("img/custom-header.png");
+  background-image: url("img/cabecera_democratizando_cansat_iii.png");
   background-repeat: no-repeat;
   background-position: center center;
   background-size: contain;
@@ -1378,7 +1378,7 @@ table {
 
 :root {
     --cs-page-bg: linear-gradient(180deg, #d6e9ff 0%, #eef6ff 45%, #fff4e8 100%);
-    --cs-header-bg: #0b2a6f url(img/cs_header.svg) center / cover no-repeat;
+    --cs-header-bg: url(img/cs_cohete.svg) no-repeat right 330px center / auto 64px, url(img/cs_cansat.svg) no-repeat left 110px center / auto 60px, #0b2a6f url(img/cs_header_iii.svg) no-repeat center / cover;
     --cs-text: #1f2937;
     --cs-page-title: #0b2a6f;
     --cs-heading: #0b2a6f;
@@ -1421,7 +1421,7 @@ body.exe-export > .exe-content,
 /* Cabecera */
 .page > header {
     background: var(--cs-header-bg) !important;
-    background-size: cover !important;
+    background-size: auto 64px, auto 60px, cover !important;
     box-shadow: 0 6px 24px rgba(6, 10, 34, .35);
     border-bottom: 3px solid var(--cs-accent);
 }
@@ -1576,3 +1576,120 @@ button:focus-visible {
     .page-title { color: #000 !important; }
     .exe-content .box { box-shadow: none; border-image: none; border-top: 3px solid #999 !important; }
 }
+
+/* Cohete con halo: capa propia con tamaño fijo, para que no se recorte */
+@media (max-width: 1100px) {
+    .page > header {
+        background: url(img/cs_cansat.svg) no-repeat left 90px center / auto 56px, #0b2a6f url(img/cs_header_iii.svg) no-repeat center / cover !important;
+        background-size: auto 56px, cover !important;
+    }
+}
+
+/* ===== Selector de idioma ===== */
+html.cs-idioma-espera body { visibility: hidden; }
+html.cs-en body:not(.exe-single-page) .exe-content .package-header,
+html.cs-en body:not(.exe-single-page) #header { background-image: url("img/cabecera_en.png") !important; }
+html.cs-fr body:not(.exe-single-page) .exe-content .package-header,
+html.cs-fr body:not(.exe-single-page) #header { background-image: url("img/cabecera_fr.png") !important; }
+html.cs-ca body:not(.exe-single-page) .exe-content .package-header,
+html.cs-ca body:not(.exe-single-page) #header { background-image: url("img/cabecera_ca.png") !important; }
+html.cs-it body:not(.exe-single-page) .exe-content .package-header,
+html.cs-it body:not(.exe-single-page) #header { background-image: url("img/cabecera_it.png") !important; }
+/* Se deja sitio a la bandera: el cohete se aparta y, si no cabe, se oculta */
+.exe-web-site { --cs-header-bg: url(img/cs_cohete.svg) no-repeat right 430px center / auto 64px, url(img/cs_cansat.svg) no-repeat left 110px center / auto 60px, #0b2a6f url(img/cs_header_iii.svg) no-repeat center / cover; }
+@media (max-width: 1400px) {
+    .exe-web-site { --cs-header-bg: linear-gradient(transparent, transparent) no-repeat 0 0 / 0 0, url(img/cs_cansat.svg) no-repeat left 110px center / auto 60px, #0b2a6f url(img/cs_header_iii.svg) no-repeat center / cover; }
+}
+#cambioIdioma {
+    position: fixed;
+    top: 15px;
+    right: 303px;
+    z-index: 1001;
+    font-family: "Exo 2", "Inter", sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+}
+#cambioIdioma button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    height: 60px;
+    margin: 0;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--cs-button);
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
+}
+#cambioIdioma button::after {
+    content: "";
+    border: 5px solid transparent;
+    border-top-color: currentColor;
+    border-bottom-width: 0;
+}
+#cambioIdioma button[aria-expanded="true"]::after { transform: rotate(180deg); }
+#cambioIdioma button:hover, #cambioIdioma button:focus { background: var(--cs-accent-dark); }
+#cambioIdioma img { display: block; width: 30px; height: 20px; margin: 0; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .25); }
+#cambioIdioma ul {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    min-width: 180px;
+    margin: 0;
+    padding: 6px;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, .35);
+    list-style: none;
+}
+#cambioIdioma ul[hidden] { display: none; }
+#cambioIdioma li { margin: 0; padding: 0; list-style: none; }
+#cambioIdioma li::before, #cambioIdioma li::marker { content: none; }
+#cambioIdioma li a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    color: #0b2a6f;
+    text-decoration: none;
+}
+#cambioIdioma li a:hover, #cambioIdioma li a:focus { background: #e3ebfa; }
+#cambioIdioma li a[aria-current] { background: #0b2a6f; color: #fff; }
+#cambioIdioma :focus-visible { outline: 3px solid var(--cs-accent2); outline-offset: 2px; }
+body:not(.exe-web-site) #cambioIdioma { right: 20px; }
+@media (max-width: 1200px) {
+    /* mismos botones compactos que el estilo ya usa por debajo de 1024 px */
+    .nav-buttons .nav-button span { display: none; }
+    .nav-buttons .nav-button { height: 60px; }
+    .nav-buttons .nav-button-right { right: 20px; background-position: center; }
+    .nav-buttons .nav-button-left { right: 100px; background-position: center; }
+    #cambioIdioma { right: 180px; }
+    #cambioIdioma button { width: 66px; padding: 0; justify-content: center; gap: 6px; }
+    #cambioIdioma button span { display: none; }
+}
+@media (max-width: 650px) {
+    .nav-buttons .nav-button-left, .nav-buttons .nav-button-right { height: 40px; }
+    .nav-buttons .nav-button-left { right: 70px; }
+    #cambioIdioma { top: 30px; right: 120px; }
+    #cambioIdioma button { width: 50px; height: 40px; }
+    #cambioIdioma button img { width: 27px; height: 18px; }
+    #cambioIdioma ul { right: -60px; }
+}
+@media print { #cambioIdioma { display: none; } }
+/* Botones con palabras más largas que "Anterior" y "Siguiente" */
+@media (min-width: 1201px) {
+    .cs-fr #cambioIdioma { right: 318px; }
+    .cs-it .nav-buttons .nav-button-left { right: 172px; }
+    .cs-it #cambioIdioma { right: 336px; }
+}
+
+/* Qué significan las variables y funciones de los programas */
+.cs-nombres { margin: 20px 0 28px; }
+.cs-nombres > div { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 28px; }
+.exe-content .cs-nombres table { width: auto; min-width: 280px; margin: 0; border-collapse: collapse; }
+.exe-content .cs-nombres th, .exe-content .cs-nombres td { padding: 5px 12px; border: 1px solid #c5cfe3; text-align: left; vertical-align: top; }
+.exe-content .cs-nombres td[lang="es"] { font-family: monospace; }

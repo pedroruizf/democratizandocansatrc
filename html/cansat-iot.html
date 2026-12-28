@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="exe-pass-score" content="5">
 <link rel="license" type="text/html" href="https://creativecommons.org/licenses/by-sa/4.0/">
-<title>Cansat IoT | Democratizando CANSAT II. El Retorno</title>
+<title>Cansat IoT | Democratizando CANSAT III</title>
 <link rel="icon" type="image/png" href="../theme/img/favicon.png">
 <script>document.querySelector("html").classList.add("js");</script><script src="../libs/jquery/jquery.min.js"> </script><script src="../libs/common_i18n.js"> </script><script src="../libs/common.js"> </script><script src="../libs/exe_export.js"> </script><script src="../search_index.js"> </script><script src="../libs/bootstrap/bootstrap.bundle.min.js"> </script><link rel="stylesheet" href="../libs/bootstrap/bootstrap.min.css">
 <script src="../idevices/text/text.js"></script><link rel="stylesheet" href="../idevices/text/text.css">
@@ -15,15 +15,17 @@
 </head>
 <body class="exe-export exe-web-site">
 <script>document.body.className+=" js"</script>
-<div class="exe-content exe-export pre-js siteNav-hidden"><a href="#page-mq7uez0b-n55zbqegr" id="skipNav">Skip to content</a> <nav id="siteNav">
+<div class="exe-content exe-export pre-js siteNav-hidden"><a href="#page-mq7uez0b-n55zbqegr" id="skipNav">Saltar al contenido</a> <nav id="siteNav">
 <ul>
-<li> <a href="../index.html" class="main-node no-ch">Democratizando CANSAT II. El Retorno</a>
+<li> <a href="../index.html" class="main-node no-ch">Democratizando CANSAT III</a>
 </li>
 <li class="current-page-parent"> <a href="../html/sistemas-de-control.html" class="daddy">Sistemas de control</a>
 <ul class="other-section">
 <li> <a href="../html/elementos-de-sistema-cansat.html" class="daddy">Elementos de sistema CANSAT</a>
 <ul class="other-section">
 <li> <a href="../html/software-steamakersblocks.html" class="no-ch">Software. Steamakersblocks</a>
+</li>
+<li> <a href="../html/software-microblocks.html" class="no-ch">Software. MicroBlocks</a>
 </li>
 <li> <a href="../html/elemento-de-control-esp32-steamakers.html" class="no-ch">Elemento de control. ESP32 STEAMakers</a>
 </li>
@@ -52,6 +54,8 @@
 <li> <a href="../html/programas-con-datos-json-recomendado.html" class="daddy">Programas con datos JSON (recomendado)</a>
 <ul class="other-section">
 <li> <a href="../html/tratamiento-de-datos-con-steamakersblocks.html" class="no-ch">Tratamiento de datos con steamakersblocks</a>
+</li>
+<li> <a href="../html/tratamiento-de-datos-con-microblocks.html" class="no-ch">Tratamiento de datos con MicroBlocks</a>
 </li>
 </ul>
 </li>
@@ -121,7 +125,7 @@
 </nav><main id="page-mq7uez0b-n55zbqegr" class="page"> <div id="exe-client-search" data-block-order-string="Caja %e" data-no-results-string="Sin resultados.">
 </div>
 <header class="main-header">
-<div class="package-header"><p class="package-title">Democratizando CANSAT II. El Retorno</p></div>
+<div class="package-header"><p class="package-title">Democratizando CANSAT III</p></div>
 <div class="page-header"><h1 class="page-title">Cansat IoT</h1></div>
 </header><div id="page-content-page-mq7uez0b-n55zbqegr" class="page-content">
 <article id="block-mq7ugb5t-ly9nycgcx" class="box">
@@ -219,12 +223,54 @@
 </div>
 </div>
 </div>
+</article><article id="block-my2uiet2-2kfszz483" class="box">
+<header class="box-head">
+<div class="box-icon exe-icon">
+<img src="../theme/icons/activity.svg" alt="" style="display:block;object-fit:contain;">
+</div>
+<h1 class="box-title">Programas con datos en formato JSON y receptor con IoT panel steamakerblocks</h1>
+<button class="box-toggle box-toggle-on" title="Toggle content">
+<span>Toggle content</span>
+</button></header>
+<div class="box-content">
+<div id="idevice-my2uiet3-1bmj9ps63" class="idevice_node text" data-idevice-path="../idevices/text/" data-idevice-type="text" data-idevice-component-type="json" data-idevice-json-data="{&quot;ideviceId&quot;:&quot;idevice-my2uiet3-1bmj9ps63&quot;}">
+<div class="exe-text-template">
+    <div class="exe-text-activity"><p>Tenemos un emisor compuesto por una ESP32 STEAMakers con módulo LoRa, pantalla oled, sensor BMP280, sensor MPU6050, sensor DHT22 y GPS. Este debe recoger y enviar datos cada segundo de: tiempo transcurrido, latitud, longitud, altitud (bmp280), presión, temperatura (bmp280), humedad, y aceleración en eje Z. El receptor está compuesto por ESP32 STEAMakers con modulo LoRa y pantalla OLED de 0,96" y está conectado al PC por USB, realizando una comunicación serie, mostrando y graficando en tiempo real en el PC los datos recibidos a través de steamakersblocks. Tanto en emisor como en receptor se guardan los datos en formato CSV en microSD.</p>
+<p><strong>En este caso los datos de envío y recepción están codificados en formato JSON en formato numérico y con las cifras decimales necesarias, para evitar enviar exceso de datos a través de la comunicación LoRa</strong>. Al enviarlo en formato JSON, en recepción podemos extraer y separar fácilmente la información para mostrarla en pantalla, guardarla en microSD y graficarla en tiempo real.</p>
+<p><strong>Además en recepción nos conectamos a Internet y a un broker para publicar los datos recibidos</strong>, que posteriormente serán recogidos por una página web (panel) de steamakersblocks, que se suscribe a los temas que publicamos desde la placa.</p><div class="iDevice_buttons feedback-button js-required"><input type="button" class="feedbacktooglebutton" value="Ayuda" data-text-a="Ayuda" data-text-b="Ayuda"></div><div class="feedback js-feedback js-hidden" style="display: none;"><table border="1" class="exe-table" style="width: 100%;">
+<tbody>
+<tr>
+<td style="width: 50.0377%;"><img src="../content/resources/00_comun/logo_cpp.svg" title="logo c++" width="65" height="73" alt="logo c++" style="display: block; margin-left: auto; margin-right: auto;" /></td>
+<td style="width: 50.0377%;"><img src="../content/resources/00_comun/logo_micropython.svg" title="logo mpython" width="65" height="65" alt="logo mpython" style="display: block; margin-left: auto; margin-right: auto;" /></td>
+</tr>
+<tr>
+<td style="width: 50.0377%;">
+<p><a href="https://www.steamakersblocks.com/web/project/3052708" title="">Código emisor</a>:</p>
+<p><img src="../content/resources/01_sistemas_control/03_reto_final/ab_emisor_lora_completo_json.png" title="emisor completo json c" width="1000" height="787" alt="emisor completo json c" /><br /></p>
+<p><a href="https://www.steamakersblocks.com/web/project/3063406" target="_blank" rel="noopener" title="">Código receptor</a>:</p>
+<p><img src="../content/resources/01_sistemas_control/06_cansat_iot/ab_receptor_lora_completo_json_graficado_mqtt_steamakers.png" title="receptor mqtt c++" width="1000" height="657" alt="receptor mqtt c++" /><br /></p>
+<p><br /></p>
+</td>
+<td style="width: 50.0377%;">
+<p><a href="https://www.steamakersblocks.com/web/project/3004431" target="_blank" title="" rel="noopener">Código emisor</a>:</p>
+<p><img src="../content/resources/01_sistemas_control/03_reto_final/ab_emisor_lora_completo_json_2.png" title="emisor completo json mpython" width="1000" height="1221" alt="emisor completo json mpython" /></p>
+<p><a href="https://www.steamakersblocks.com/web/project/3063402" target="_blank" rel="noopener" title="">Código receptor</a>:</p>
+<p><img src="../content/resources/01_sistemas_control/06_cansat_iot/ab_receptor_lora_completo_json_graficado_2_mqtt_steamakers.png" title="receptor json mqtt mpython" width="1000" height="859" alt="receptor json mqtt mpython" /></p>
+</td>
+</tr>
+</tbody>
+</table>
+<p><iframe width="853" height="427" src="https://www.youtube.com/embed/msYJtnEuUVU" allowfullscreen="allowfullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></p>
+<p><br /></p></div></div>
+</div>
+</div>
+</div>
 </article><article id="block-mq7uq84x-rczqwh047" class="box">
 <header class="box-head">
 <div class="box-icon exe-icon">
 <img src="../theme/icons/activity.svg" alt="" style="display:block;object-fit:contain;">
 </div>
-<h1 class="box-title">Programas con datos en formato JSON y receptor con IoT</h1>
+<h1 class="box-title">Programas con datos en formato JSON y receptor con IoT panel web</h1>
 <button class="box-toggle box-toggle-on" title="Toggle content">
 <span>Toggle content</span>
 </button></header>
@@ -236,27 +282,27 @@
 <p><strong>Además en recepción nos conectamos a Internet y a un broker para publicar los datos recibidos</strong>, que posteriormente serán recogidos por una página web (panel), que se suscribe a los temas que publicamos desde la placa.</p><div class="iDevice_buttons feedback-button js-required"><input type="button" class="feedbacktooglebutton" value="Ayuda" data-text-a="Ayuda" data-text-b="Ayuda"></div><div class="feedback js-feedback js-hidden" style="display: none;"><table border="1" class="exe-table" style="width: 100%;">
 <tbody>
 <tr>
-<td style="width: 50.0377%;"><img src="../content/resources/01_sistemas_control/C++_Logo.svg" title="logo c++" width="80" height="90" alt="logo c++" style="display: block; margin-left: auto; margin-right: auto;" /><br /></td>
-<td style="width: 50.0377%;"><img src="../content/resources/01_sistemas_control/MicroPython_new_logo.svg" title="logo mpython" width="80" height="80" alt="logo mpython" style="display: block; margin-left: auto; margin-right: auto;" /><br /></td>
+<td style="width: 50.0377%;"><img src="../content/resources/00_comun/logo_cpp.svg" title="logo c++" width="65" height="73" alt="logo c++" style="display: block; margin-left: auto; margin-right: auto;" /></td>
+<td style="width: 50.0377%;"><img src="../content/resources/00_comun/logo_micropython.svg" title="logo mpython" width="65" height="65" alt="logo mpython" style="display: block; margin-left: auto; margin-right: auto;" /></td>
 </tr>
 <tr>
 <td style="width: 50.0377%;">
 <p><a href="https://www.steamakersblocks.com/web/project/3052708" title="">Código emisor</a>:</p>
-<p><img src="../content/resources/01_sistemas_control/ab_emisor_lora_completo_json.png" title="emisor completo json c" width="1000" height="787" alt="emisor completo json c" /><br /></p>
+<p><img src="../content/resources/01_sistemas_control/03_reto_final/ab_emisor_lora_completo_json.png" title="emisor completo json c" width="1000" height="787" alt="emisor completo json c" /><br /></p>
 <p><a href="https://www.steamakersblocks.com/web/project/3056981" target="_blank" title="" rel="noopener">Código receptor</a>:</p>
 <p><img src="../content/resources/01_sistemas_control/06_cansat_iot/ab_receptor_lora_completo_json_graficado_mqtt.png" title="receptor mqtt c++" width="1000" height="1238" alt="receptor mqtt c++" /><br /></p>
 <p><br /></p>
 </td>
 <td style="width: 50.0377%;">
 <p><a href="https://www.steamakersblocks.com/web/project/3004431" target="_blank" title="" rel="noopener">Código emisor</a>:</p>
-<p><img src="../content/resources/01_sistemas_control/ab_emisor_lora_completo_json_2.png" title="emisor completo json mpython" width="1000" height="1221" alt="emisor completo json mpython" /></p>
+<p><img src="../content/resources/01_sistemas_control/03_reto_final/ab_emisor_lora_completo_json_2.png" title="emisor completo json mpython" width="1000" height="1221" alt="emisor completo json mpython" /></p>
 <p><a href="https://www.steamakersblocks.com/web/project/3057620" target="_blank" title="" rel="noopener">Código receptor</a>:</p>
 <p><img src="../content/resources/01_sistemas_control/06_cansat_iot/ab_receptor_lora_completo_json_graficado_2_mqtt.png" title="receptor json mqtt mpython" width="1000" height="1351" alt="receptor json mqtt mpython" /></p>
 </td>
 </tr>
 </tbody>
 </table>
-<p><br /></p></div></div>
+<p>Como panel visualizador de datos podemos abrir <a href="../content/resources/01_sistemas_control/06_cansat_iot/monitor_esp32_mqtt (2).html" target="_blank" title="" rel="noopener">esta web</a>.</p></div></div>
 </div>
 </div>
 </div>
@@ -308,8 +354,8 @@
 <div class="exe-text-template">
     <p>También podemos realizar páginas webs en forma de paneles o dashborads para mandar topics y valores o para recibir topics y valores del robot. En concreto esta ha sido realizada a través de Claude usando el siguiente prompt.</p>
 <p style="text-align: justify;"><em>Quiero hacer una página web que grafique los datos de una placa ESP32 a través de mqtt con un servidor con dirección wss://broker.hivemq.com/mqtt con puerto 8884, y sin usuario. En la web deben representarse en tiempo real las gráficas de los sensores a la que la web está suscrito, en un sólo interfaz de gráficas. Los topics de las gráficas son: altitud, presion, temperatura, humedad, acelz y rssi. Hay también otros dos temas o topics que son longitud y latitud que quiero que sus datos se representen en un mapa. Además debe tener un botón para guardado de datos en formato csv, y alguna animación que indique que está grabando datos. Debe permitir también cambiar de tema claro a oscuro. El tema predeterminado debe ser claro.</em></p>
-<p><cite><img src="../content/resources/01_sistemas_control/06_cansat_iot/panel_mqtt_cansat.png" alt="panel" title="panel" width="1000" height="477" /></cite></p>
-<p><a href="../content/resources/01_sistemas_control/06_cansat_iot/telemetria_esp32_3.html" target="_blank" rel="noopener" title="">Descarga de panel en formato html</a></p>
+<p><cite><img src="../content/resources/01_sistemas_control/06_cansat_iot/panel_web_mqtt2.png" title="panel web" width="1000" height="483" alt="panel web" /></cite></p>
+<p><a target="_blank" href="../content/resources/01_sistemas_control/06_cansat_iot/monitor_esp32_mqtt (2).html" title="" rel="noopener">Descarga de panel en formato html</a></p>
 </div>
 </div>
 </div>

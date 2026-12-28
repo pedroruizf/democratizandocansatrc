@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitor ESP32 · MQTT</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f6fa; --panel:#ffffff; --ink:#1b2333; --muted:#64708a; --line:#e2e7f0;
+  --accent:#0a66ff; --ok:#16a34a; --bad:#dc2626; --warn:#d97706; --grid:rgba(0,0,0,.07);
+}
+[data-theme="dark"]{
+  --bg:#0e1420; --panel:#182131; --ink:#e7ecf5; --muted:#93a0b8; --line:#2a3548;
+  --accent:#5b9bff; --ok:#22c55e; --bad:#f87171; --warn:#fbbf24; --grid:rgba(255,255,255,.08);
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;transition:background .3s,color .3s}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 20px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1000}
+h1{font-size:20px;margin:0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,input{font:inherit;color:inherit}
+button{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 14px;cursor:pointer;font-weight:600}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.rec{background:var(--bad);border-color:var(--bad);color:#fff}
+input{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:150px}
+.status{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+.dot{width:11px;height:11px;border-radius:50%;background:var(--muted)}
+.dot.on{background:var(--ok);box-shadow:0 0 0 0 var(--ok);animation:pulseOk 2s infinite}
+.dot.off{background:var(--bad)}
+.dot.wait{background:var(--warn)}
+@keyframes pulseOk{0%{box-shadow:0 0 0 0 rgba(22,163,74,.6)}70%{box-shadow:0 0 0 8px rgba(22,163,74,0)}100%{box-shadow:0 0 0 0 rgba(22,163,74,0)}}
+
+/* Indicador de grabación */
+.recbox{display:none;align-items:center;gap:10px;padding:6px 12px;border-radius:999px;background:rgba(220,38,38,.12);color:var(--bad);font-weight:700;font-size:14px}
+.recbox.show{display:flex}
+.recdot{width:12px;height:12px;border-radius:50%;background:var(--bad);animation:blink 1s infinite}
+@keyframes blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.25;transform:scale(.7)}}
+.wave{display:flex;gap:2px;align-items:flex-end;height:14px}
+.wave i{width:3px;background:var(--bad);border-radius:2px;animation:wave 1s infinite ease-in-out}
+.wave i:nth-child(2){animation-delay:.15s}.wave i:nth-child(3){animation-delay:.3s}.wave i:nth-child(4){animation-delay:.45s}
+@keyframes wave{0%,100%{height:3px}50%{height:14px}}
+body.recording .chart-card{box-shadow:0 0 0 2px rgba(220,38,38,.35)}
+
+main{padding:18px 20px;max-width:1500px;margin:auto;display:grid;gap:18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.panel h2{font-size:16px;margin:0 0 12px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:14px}
+.chart-card{border:1px solid var(--line);border-radius:12px;padding:12px;transition:box-shadow .3s}
+.chart-card .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.chart-card .name{font-weight:600;color:var(--muted);font-size:14px}
+.chart-card .val{font-size:22px;font-weight:700}
+.chart-card .unit{font-size:13px;color:var(--muted);margin-left:3px}
+.chart-wrap{position:relative;height:190px}
+#map{height:380px;border-radius:12px;border:1px solid var(--line)}
+.gps{display:flex;flex-wrap:wrap;gap:18px;margin-top:10px;font-size:14px;color:var(--muted)}
+.gps b{color:var(--ink)}
+.ctrl{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:14px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:14px}
+.ctrl label{display:flex;gap:8px;align-items:center;color:var(--muted)}
+.ctrl select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.ctrl input[type=range]{flex:1;width:auto;min-width:180px;padding:0;accent-color:var(--accent)}
+.scrollbox{display:flex;flex:1 1 320px;gap:10px;align-items:center}
+#btnVivo.live{background:var(--ok);border-color:var(--ok);color:#fff}
+#rango{font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+small.note{color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📡 Monitor ESP32 · MQTT</h1>
+  <div class="row">
+    <div class="status"><span id="dot" class="dot wait"></span><span id="estado">Conectando…</span></div>
+    <div id="recbox" class="recbox">
+      <span class="recdot"></span><span class="wave"><i></i><i></i><i></i><i></i></span>
+      <span>GRABANDO <span id="rectime">00:00</span> · <span id="reccount">0</span> filas</span>
+    </div>
+  </div>
+  <div class="row">
+    <input id="prefijo" placeholder="Prefijo topic (opcional)" title="Prefijo antepuesto a cada topic, p. ej. sotosat/">
+    <button id="btnConectar">Reconectar</button>
+    <button id="btnRec" class="primary">⏺ Grabar CSV</button>
+    <button id="btnLimpiar">Limpiar gráficas</button>
+    <button id="btnTema" title="Cambiar tema">🌙 Oscuro</button>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>Sensores en tiempo real</h2>
+    <div class="ctrl">
+      <label>Puntos en eje X
+        <select id="selN"><option>20</option><option selected>50</option><option>100</option><option>200</option><option>500</option></select>
+      </label>
+      <div class="scrollbox">
+        <span style="color:var(--muted)">Desplazar</span>
+        <input type="range" id="scroll" min="0" max="0" value="0" step="1">
+        <button id="btnVivo" class="live">● En vivo</button>
+      </div>
+      <span id="rango">Muestras 0–0 de 0</span>
+    </div>
+    <div class="charts" id="charts"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Posición GPS</h2>
+    <div id="map"></div>
+    <div class="gps">
+      <span>Latitud: <b id="latv">—</b></span>
+      <span>Longitud: <b id="lonv">—</b></span>
+      <span>Puntos de trayectoria: <b id="ptsv">0</b></span>
+      <button id="btnCentrar">Centrar en la placa</button>
+    </div>
+  </section>
+
+  <small class="note">Broker: wss://broker.hivemq.com:8884/mqtt · sin usuario · topics: altitud, presion, temperatura, humedad, acelz, rssi, latitud, longitud</small>
+</main>
+
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+{
+// ====== CONFIGURACIÓN ======
+const BROKER = 'wss://broker.hivemq.com:8884/mqtt';
+const MAX_PUNTOS = 120;             // puntos visibles por gráfica
+const SENSORES = [
+  {id:'altitud',     nombre:'Altitud',      unidad:'m',   color:'#0a66ff'},
+  {id:'presion',     nombre:'Presión',      unidad:'mbar', color:'#7c3aed'},
+  {id:'temperatura', nombre:'Temperatura',  unidad:'°C',  color:'#ef4444'},
+  {id:'humedad',     nombre:'Humedad',      unidad:'%',   color:'#06b6d4'},
+  {id:'acelz',       nombre:'Aceleración Z',unidad:'m/s²',color:'#f59e0b'},
+  {id:'rssi',        nombre:'RSSI',         unidad:'dBm', color:'#16a34a'},
+];
+const GPS = ['latitud','longitud'];
+const TODOS = [...SENSORES.map(s=>s.id), ...GPS];
+
+// ====== ESTADO ======
+const ultimo = Object.fromEntries(TODOS.map(t=>[t,'']));
+const charts = {};
+let cliente = null, grabando = false, filas = [], inicioRec = 0, timerRec = null;
+
+// ====== TEMA ======
+const raiz = document.documentElement;
+const btnTema = document.getElementById('btnTema');
+function css(v){ return getComputedStyle(raiz).getPropertyValue(v).trim(); }
+function aplicarTema(t){
+  raiz.dataset.theme = t;
+  btnTema.textContent = t === 'dark' ? '☀️ Claro' : '🌙 Oscuro';
+  try{ localStorage.setItem('temaMonitor', t); }catch(e){}
+  Object.values(charts).forEach(c=>{
+    c.options.scales.x.ticks.color = c.options.scales.y.ticks.color = css('--muted');
+    c.options.scales.x.grid.color  = c.options.scales.y.grid.color  = css('--grid');
+    c.options.scales.x.title.color = css('--muted');
+    c.update('none');
+  });
+  if(typeof capaMapa === 'function' && typeof mapa !== 'undefined') capaMapa(t);
+}
+btnTema.onclick = ()=> aplicarTema(raiz.dataset.theme === 'dark' ? 'light' : 'dark');
+
+// ====== GRÁFICAS ======
+const cont = document.getElementById('charts');
+cont.innerHTML = SENSORES.map(s=>`
+  <div class="chart-card">
+    <div class="top"><span class="name">${s.nombre}</span>
+      <span><span class="val" id="v-${s.id}">—</span><span class="unit">${s.unidad}</span></span></div>
+    <div class="chart-wrap"><canvas id="c-${s.id}"></canvas></div>
+  </div>`).join('');
+
+SENSORES.forEach(s=>{
+  charts[s.id] = new Chart(document.getElementById('c-'+s.id), {
+    type:'line',
+    data:{datasets:[{label:s.nombre, data:[], borderColor:s.color,
+      backgroundColor:s.color+'22', fill:true, tension:.3, pointRadius:0, borderWidth:2}]},
+    options:{
+      responsive:true, maintainAspectRatio:false, animation:false,
+      interaction:{intersect:false, mode:'index'},
+      plugins:{legend:{display:false},
+        tooltip:{callbacks:{title:it=>it.length?`Muestra ${it[0].raw.x} · ${it[0].raw.t}`:''}}},
+      scales:{
+        x:{type:'linear', min:1, max:50, title:{display:true,text:'nº de muestra',color:css('--muted')},
+           ticks:{color:css('--muted'), stepSize:10, precision:0, maxRotation:0}, grid:{color:css('--grid')}},
+        y:{ticks:{color:css('--muted')}, grid:{color:css('--grid')}}
+      }
+    }
+  });
+});
+
+// Historial completo; la gráfica muestra una ventana de N muestras
+const hist = Object.fromEntries(SENSORES.map(s=>[s.id, []]));
+const selN = document.getElementById('selN'), scroll = document.getElementById('scroll');
+const btnVivo = document.getElementById('btnVivo'), rangoTxt = document.getElementById('rango');
+let enVivo = true;
+
+function totalMuestras(){ return Math.max(0, ...SENSORES.map(s=>hist[s.id].length)); }
+
+function redibujar(){
+  const N = +selN.value, total = totalMuestras();
+  const maxScroll = Math.max(0, total - N);
+  scroll.max = maxScroll;
+  if(enVivo) scroll.value = maxScroll;
+  const ini = +scroll.value + 1, fin = ini + N - 1;     // ventana fija de N muestras
+  const paso = N <= 20 ? 2 : N <= 50 ? 5 : N <= 100 ? 10 : N <= 200 ? 20 : 50;
+  SENSORES.forEach(s=>{
+    const c = charts[s.id];
+    c.data.datasets[0].data = hist[s.id].slice(ini-1, fin);
+    c.options.scales.x.min = ini; c.options.scales.x.max = fin;
+    c.options.scales.x.ticks.stepSize = paso;
+    c.update('none');
+  });
+  rangoTxt.textContent = `Muestras ${total?ini:0}–${Math.min(fin,total)} de ${total}`;
+  btnVivo.classList.toggle('live', enVivo);
+  btnVivo.textContent = enVivo ? '● En vivo' : '▶ Ir a en vivo';
+}
+
+function añadirPunto(id, valor, hora){
+  if(!hist[id]) return;
+  hist[id].push({x: hist[id].length + 1, y: valor, t: hora});
+  document.getElementById('v-'+id).textContent = Number.isInteger(valor) ? valor : valor.toFixed(2);
+  pedirRedibujo();
+}
+let rafPend = false;
+function pedirRedibujo(){ if(rafPend) return; rafPend = true; requestAnimationFrame(()=>{ rafPend = false; redibujar(); }); }
+
+selN.onchange = redibujar;
+scroll.oninput = ()=>{ enVivo = (+scroll.value >= +scroll.max); redibujar(); };
+btnVivo.onclick = ()=>{ enVivo = true; redibujar(); };
+// Rueda del ratón sobre cualquier gráfica = desplazar en el tiempo
+cont.addEventListener('wheel', e=>{
+  if(+scroll.max === 0) return;
+  e.preventDefault();
+  const paso = Math.max(1, Math.round(+selN.value / 10)) * (e.deltaY > 0 ? 1 : -1);
+  scroll.value = Math.min(+scroll.max, Math.max(0, +scroll.value + paso));
+  enVivo = (+scroll.value >= +scroll.max);
+  redibujar();
+}, {passive:false});
+
+document.getElementById('btnLimpiar').onclick = ()=>{
+  SENSORES.forEach(s=>{ hist[s.id] = []; document.getElementById('v-'+s.id).textContent = '—'; });
+  enVivo = true; redibujar();
+  ruta.setLatLngs([]); document.getElementById('ptsv').textContent = 0;
+};
+
+// ====== MAPA ======
+const mapa = L.map('map').setView([37.18, -3.60], 13);   // vista inicial (Granada)
+// Mapas de Esri: no necesitan clave y funcionan abriendo el HTML en local
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+const capas = {
+  light: L.tileLayer(ESRI + 'World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+    {maxZoom:19, attribution:'Mapa © Esri'}),
+  dark: L.layerGroup([
+    L.tileLayer(ESRI + 'Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {maxZoom:16, attribution:'Mapa © Esri'}),
+    L.tileLayer(ESRI + 'Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {maxZoom:16})
+  ]),
+  sat: L.tileLayer(ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    {maxZoom:19, attribution:'Imágenes © Esri'})
+};
+let satelite = false;
+// Botón para alternar Calles / Satélite
+const CtrlSat = L.Control.extend({ onAdd(){
+  const b = L.DomUtil.create('button');
+  b.textContent = '🛰️ Satélite'; b.style.cssText = 'padding:6px 10px;font-weight:600;cursor:pointer';
+  L.DomEvent.disableClickPropagation(b);
+  b.onclick = ()=>{ satelite = !satelite; b.textContent = satelite ? '🗺️ Calles' : '🛰️ Satélite'; capaMapa(raiz.dataset.theme); };
+  return b; } });
+new CtrlSat({position:'topright'}).addTo(mapa);
+function capaMapa(t){
+  Object.values(capas).forEach(c=>{ if(mapa.hasLayer(c)) mapa.removeLayer(c); });
+  capas[satelite ? 'sat' : (t === 'dark' ? 'dark' : 'light')].addTo(mapa);
+}
+window.addEventListener('load', ()=> mapa.invalidateSize());
+setTimeout(()=> mapa.invalidateSize(), 400);
+const ruta = L.polyline([], {color:'#0a66ff', weight:3}).addTo(mapa);
+const marcador = L.circleMarker([0,0], {radius:9, color:'#fff', weight:3, fillColor:'#ef4444', fillOpacity:1});
+let lat = null, lon = null, primeraPos = true, tengoLat = false, tengoLon = false;
+
+function actualizarMapa(){
+  if(lat === null || lon === null || !isFinite(lat) || !isFinite(lon)) return;
+  if(lat === 0 && lon === 0) return;               // GPS sin fix
+  const p = [lat, lon];
+  if(!mapa.hasLayer(marcador)) marcador.addTo(mapa);
+  marcador.setLatLng(p).bindTooltip(`${lat.toFixed(6)}, ${lon.toFixed(6)}`);
+  ruta.addLatLng(p);
+  document.getElementById('ptsv').textContent = ruta.getLatLngs().length;
+  if(primeraPos){ mapa.setView(p, 16); primeraPos = false; }
+}
+document.getElementById('btnCentrar').onclick = ()=>{ if(lat!==null && lon!==null) mapa.setView([lat,lon], 16); };
+
+// ====== MQTT ======
+const dot = document.getElementById('dot'), estado = document.getElementById('estado');
+const inPref = document.getElementById('prefijo');
+try{ inPref.value = localStorage.getItem('prefijoMonitor') || ''; }catch(e){}
+
+function setEstado(clase, texto){ dot.className = 'dot ' + clase; estado.textContent = texto; }
+
+function conectar(){
+  if(cliente){ cliente.end(true); }
+  const pref = inPref.value.trim();
+  try{ localStorage.setItem('prefijoMonitor', pref); }catch(e){}
+  setEstado('wait', 'Conectando…');
+  cliente = mqtt.connect(BROKER, {
+    clientId: 'web_esp32_' + Math.random().toString(16).slice(2,10),
+    clean: true, reconnectPeriod: 3000, connectTimeout: 10000
+  });
+  cliente.on('connect', ()=>{
+    setEstado('on', 'Conectado');
+    cliente.subscribe(TODOS.map(t=>pref + t), {qos:0});
+  });
+  cliente.on('reconnect', ()=> setEstado('wait', 'Reconectando…'));
+  cliente.on('offline',   ()=> setEstado('off', 'Sin conexión'));
+  cliente.on('error', err => { setEstado('off', 'Error'); console.error(err); });
+  cliente.on('message', (topic, payload)=>{
+    const id = topic.slice(pref.length);
+    const valor = parseFloat(payload.toString().replace(',', '.'));
+    if(!TODOS.includes(id) || isNaN(valor)) return;
+    const ahora = new Date();
+    const hora = ahora.toLocaleTimeString('es-ES');
+    ultimo[id] = valor;
+
+    if(id === 'latitud'){ lat = valor; tengoLat = true; document.getElementById('latv').textContent = valor.toFixed(6); }
+    else if(id === 'longitud'){ lon = valor; tengoLon = true; document.getElementById('lonv').textContent = valor.toFixed(6); }
+    else añadirPunto(id, valor, hora);
+
+    // Se dibuja un punto cada vez que llega una pareja nueva latitud + longitud
+    if(tengoLat && tengoLon){ tengoLat = tengoLon = false; actualizarMapa(); }
+
+    if(grabando){
+      filas.push([fechaLocal(ahora), id, ...TODOS.map(t=>ultimo[t])]);
+      document.getElementById('reccount').textContent = filas.length;
+    }
+  });
+}
+document.getElementById('btnConectar').onclick = conectar;
+inPref.addEventListener('keydown', e=>{ if(e.key === 'Enter') conectar(); });
+
+// ====== GRABACIÓN CSV ======
+const btnRec = document.getElementById('btnRec'), recbox = document.getElementById('recbox');
+function fechaLocal(d){
+  const z = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}.${String(d.getMilliseconds()).padStart(3,'0')}`;
+}
+function iniciarGrabacion(){
+  grabando = true; filas = []; inicioRec = Date.now();
+  btnRec.textContent = '⏹ Detener y guardar'; btnRec.className = 'rec';
+  recbox.classList.add('show'); document.body.classList.add('recording');
+  document.getElementById('reccount').textContent = 0;
+  timerRec = setInterval(()=>{
+    const s = Math.floor((Date.now()-inicioRec)/1000);
+    document.getElementById('rectime').textContent =
+      `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+  }, 500);
+}
+function detenerGrabacion(){
+  grabando = false; clearInterval(timerRec);
+  btnRec.textContent = '⏺ Grabar CSV'; btnRec.className = 'primary';
+  recbox.classList.remove('show'); document.body.classList.remove('recording');
+  if(!filas.length){ estado.textContent = 'Sin datos que guardar'; setTimeout(()=>estado.textContent = cliente?.connected ? 'Conectado' : 'Sin conexión', 2000); return; }
+  const cab = ['fecha_hora','topic_recibido', ...TODOS];
+  const csv = [cab, ...filas].map(f => f.join(';')).join('\r\n');
+  const blob = new Blob(['\ufeff' + csv], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  const d = new Date(), z = n => String(n).padStart(2,'0');
+  a.href = URL.createObjectURL(blob);
+  a.download = `datos_esp32_${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+}
+btnRec.onclick = ()=> grabando ? detenerGrabacion() : iniciarGrabacion();
+
+// ====== ARRANQUE ======
+let temaGuardado = 'light';
+try{ temaGuardado = localStorage.getItem('temaMonitor') || 'light'; }catch(e){}
+aplicarTema(temaGuardado);
+capaMapa(temaGuardado);
+redibujar();
+conectar();
+}
+</script>
+</body>
+</html>
